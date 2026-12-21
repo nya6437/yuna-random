@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>남윤아의 랜덤 페이지</title>
+  <style>
+    :root { --accent: #9B87F5; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+      background: radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--accent) 35%, #fff), #f6f4ef 60%);
+      color: #1d1b26; transition: background .6s ease;
+    }
+    .card {
+      width: min(92vw, 460px); padding: 40px 32px 32px; border-radius: 28px; text-align: center;
+      background: #ffffffd9; backdrop-filter: blur(8px);
+      box-shadow: 0 20px 60px -20px color-mix(in srgb, var(--accent) 60%, transparent);
+    }
+    .emoji { font-size: 64px; line-height: 1; display: inline-block; }
+    .emoji.pop { animation: pop .45s ease; }
+    @keyframes pop { 0% { transform: scale(.4) rotate(-20deg); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+    h1 { margin: 18px 0 4px; font-size: 32px; letter-spacing: -0.02em; }
+    h1 span { color: var(--accent); transition: color .6s ease; }
+    .sub { margin: 0 0 24px; color: #6b6878; font-size: 14px; }
+    .message { min-height: 3.2em; font-size: 19px; line-height: 1.6; margin: 0 0 24px; }
+    .chips { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 28px; }
+    .chip { padding: 8px 14px; border-radius: 999px; background: #f2f0f7; font-size: 14px; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: 0; }
+    button {
+      border: 0; border-radius: 16px; padding: 14px 28px; font: inherit; font-size: 16px; font-weight: 600;
+      color: #fff; background: var(--accent); cursor: pointer; transition: transform .1s ease, background .6s ease;
+    }
+    button:active { transform: scale(.97); }
+    button:disabled { opacity: .6; cursor: wait; }
+    footer { margin-top: 20px; font-size: 12px; color: #8a8796; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="emoji" id="emoji">🍀</div>
+    <h1><span>남윤아</span>의 랜덤 페이지</h1>
+    <p class="sub">버튼을 누를 때마다 오늘의 한마디가 바뀌어요</p>
+    <p class="message" id="message">불러오는 중…</p>
+    <div class="chips">
+      <div class="chip"><span class="dot"></span>행운의 색 <b id="color">-</b></div>
+      <div class="chip">행운의 숫자 <b id="number">-</b></div>
+    </div>
+    <button id="roll">다시 뽑기</button>
+    <footer id="source">GitHub · Vercel · Supabase</footer>
+  </main>
+
+  <script>
+    // 랜덤 결과는 Supabase Edge Function에서 받아오고, 실패하면 페이지 안에서 직접 뽑습니다.
+    const API = "https://rxxsueldxlyqifykvsdh.supabase.co/functions/v1/random";
+    const fallback = {
+      messages: ["오늘도 좋은 하루가 될 거예요.", "작은 시도 하나가 큰 변화를 만들어요.", "웃는 얼굴이 행운을 불러요."],
+      colors: [{ name: "민트", hex: "#3CC6A8" }, { name: "코랄", hex: "#FF7F6B" }, { name: "라벤더", hex: "#9B87F5" }],
+      emojis: ["🍀", "🌈", "✨"],
+    };
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    const $ = (id) => document.getElementById(id);
+
+    async function roll() {
+      const btn = $("roll");
+      btn.disabled = true;
+      let data, fromServer = true;
+      try {
+        const res = await fetch(API, { cache: "no-store" });
+        if (!res.ok) throw new Error(res.status);
+        data = await res.json();
+      } catch {
+        fromServer = false;
+        data = { message: pick(fallback.messages), color: pick(fallback.colors), emoji: pick(fallback.emojis), luckyNumber: Math.floor(Math.random() * 99) + 1 };
+      }
+      document.documentElement.style.setProperty("--accent", data.color.hex);
+      const e = $("emoji");
+      e.textContent = data.emoji;
+      e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop");
+      $("message").textContent = data.message;
+      $("color").textContent = data.color.name;
+      $("number").textContent = data.luckyNumber;
+      $("source").textContent = fromServer
+        ? "랜덤 결과: Supabase Edge Function · 호스팅: " + (location.hostname.endsWith("github.io") ? "GitHub Pages" : location.hostname.endsWith("vercel.app") ? "Vercel" : location.hostname || "로컬")
+        : "랜덤 결과: 페이지에서 직접 뽑음 (Supabase 연결 실패)";
+      btn.disabled = false;
+    }
+
+    $("roll").addEventListener("click", roll);
+    roll();
+  </script>
+</body>
+</html>
